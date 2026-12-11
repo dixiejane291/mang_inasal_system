@@ -31,6 +31,13 @@ footer{text-align:center;padding:25px;color:#778071;font-size:12px}
 .analytics-bar{flex:1;min-width:30px;background:var(--g);border-radius:6px 6px 0 0;position:relative}
 .analytics-bar span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap}
 .analytics-bar b{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap}.scan-video{display:block;width:min(100%,420px);margin:12px 0;border-radius:8px;background:#222}.scan-result{font-weight:bold;line-height:1.5}
+
+/* Show/hide password eye button */
+.pw-wrap{position:relative;margin:6px 0 14px}
+.pw-wrap input{margin:0;padding-right:46px}
+.pw-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;display:grid;place-items:center;background:transparent;color:var(--muted);border-radius:6px}
+.pw-toggle:hover{background:#e8eee5;color:var(--dg);filter:none}
+.pw-toggle svg{width:20px;height:20px;display:block}
 @media(max-width:700px){.hero{grid-template-columns:1fr;padding:23px}.hero h2{font-size:27px}.hero-art img{height:220px}header{padding:12px 4%}nav{width:100%}nav button{flex:1}}
 </style></head>
 <body>
@@ -261,5 +268,29 @@ window.addEventListener('storage',e=>{
   }
 });
 const originalPlaceOrder=placeOrder;placeOrder=function(e){e.preventDefault();if(!loginRequired())return;let lines=Object.entries(cart),total=0,itemList=[];for(let [id,q] of lines){let product=products.find(x=>x.id==id);if(!product||product.stock<q){alert('Not enough stock for '+(product?.name||'item'));return}total+=product.price*q;itemList.push({name:product.name,quantity:Number(q),price:product.price})}let now=new Date(),id=orders.length?Math.max(...orders.map(o=>o.id))+1:1001,queueNumber=orders.reduce((max,o)=>Math.max(max,Number(o.queueNumber)||0),0)+1,active=orders.filter(o=>!['Completed','Cancelled'].includes(o.status)).length,estimatedPickup=new Date(now.getTime()+Math.max(1,active+1)*15*60000);lines.forEach(([productId,q])=>products.find(p=>p.id==productId).stock-=q);orders.push({id,email:user.email,name:user.name,total,items:itemList,payment:$('#payment').value,payStatus:'Pending',status:'Confirmed',queueStatus:'Waiting',queueNumber,estimatedPickup:estimatedPickup.toLocaleString(),verificationToken:createOrderToken(),createdAt:now.toISOString(),date:now.toLocaleString()});notes.push({id:Date.now(),email:user.email,message:`Your order #${id} has been received and confirmed.`,date:now.toLocaleString(),read:false});cart={};save();alert('Demo order placed! Order #'+id);go('myorders')};
+/* Add an eye (show/hide) button to every password field */
+const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function addPasswordToggles(){
+  document.querySelectorAll('#app input[type="password"]').forEach(input=>{
+    if(input.parentElement.classList.contains('pw-wrap'))return;
+    let wrap=document.createElement('div');wrap.className='pw-wrap';
+    input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+    let btn=document.createElement('button');
+    btn.type='button';btn.className='pw-toggle';
+    btn.setAttribute('aria-label','Show password');btn.title='Show password';
+    btn.innerHTML=EYE;
+    btn.onclick=()=>{
+      let show=input.type==='password';
+      input.type=show?'text':'password';
+      btn.innerHTML=show?EYE_OFF:EYE;
+      btn.setAttribute('aria-label',show?'Hide password':'Show password');
+      btn.title=show?'Hide password':'Show password';
+      input.focus();
+    };
+    wrap.appendChild(btn);
+  });
+}
+const renderBeforePasswordToggle=render;render=function(){renderBeforePasswordToggle();addPasswordToggles()};
 render();
 </script></body></html>
